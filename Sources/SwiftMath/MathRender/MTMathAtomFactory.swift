@@ -622,8 +622,11 @@ public class MTMathAtomFactory {
 			case _ where supportedAccentedCharacters.keys.contains(ch):
 				// support for áéíóúýàèìòùâêîôûäëïöüÿãñõçøåæœß'ÁÉÍÓÚÝÀÈÌÒÙÂÊÎÔÛÄËÏÖÜÃÑÕÇØÅÆŒ
 				return atom(fromAccentedCharacter: ch)
-            case _ where ch.utf32Char < 0x0021 || ch.utf32Char > 0x007E:
+            case _ where ch.utf32Char < 0x0021:
                 return nil
+            case _ where ch.utf32Char > 0x007E:
+                // SONA_GLYPH_FALLBACK: keep ё and other letters the math font lacks.
+                return MTMathAtom(type: .ordinary, value: chStr)
             case "$", "%", "#", "&", "~", "\'", "^", "_", "{", "}", "\\":
                 return nil
             case "(", "[":

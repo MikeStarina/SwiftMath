@@ -769,8 +769,24 @@ class MTTypesetter {
     
     @discardableResult
     func addDisplayLine() -> MTCTLineDisplay? {
-        // add the font
-        currentLine.addAttribute(kCTFontAttributeName as NSAttributedString.Key, value:styleFont.ctFont as Any, range:NSMakeRange(0, currentLine.length))
+        // SONA_GLYPH_FALLBACK: latinmodern has no Cyrillic; missing glyphs use the UI font.
+        let mathFont = styleFont.ctFont!
+        let fallback = CTFontCreateUIFontForLanguage(.system, CTFontGetSize(mathFont), nil)
+        let ns = currentLine.string as NSString
+        var location = 0
+        while location < ns.length {
+            let range = ns.rangeOfComposedCharacterSequence(at: location)
+            var chars = [UniChar](repeating: 0, count: range.length)
+            ns.getCharacters(&chars, range: range)
+            var glyphs = [CGGlyph](repeating: 0, count: range.length)
+            let found = CTFontGetGlyphsForCharacters(mathFont, &chars, &glyphs, range.length)
+            currentLine.addAttribute(
+                kCTFontAttributeName as NSAttributedString.Key,
+                value: found ? mathFont : fallback,
+                range: range
+            )
+            location = NSMaxRange(range)
+        }
         /*assert(currentLineIndexRange.length == numCodePoints(currentLine.string),
          "The length of the current line: %@ does not match the length of the range (%d, %d)",
          currentLine, currentLineIndexRange.location, currentLineIndexRange.length);*/
